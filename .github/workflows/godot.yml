@@ -1,0 +1,25 @@
+name: Godot Android
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o LootverseGodot.zip
+      - name: Export APK
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot
+          mv /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/ || true
+          cat > ~/.config/godot/editor_settings-4.3.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME:-/usr/lib/android-sdk}"
+          export/android/java_sdk_path = "${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
+          EOF
+          cd Lootverse && mkdir -p build
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$PWD/debug.keystore GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          godot --headless --import || true
+          godot --headless --export-debug Android build/lootverse.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: Lootverse-apk, path: Lootverse/build/lootverse.apk }
